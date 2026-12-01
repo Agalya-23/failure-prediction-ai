@@ -31,7 +31,11 @@ class Project(Base):
 
     feasibility_assessment: Mapped["FeasibilityAssessment | None"] = relationship(
         back_populates="project", uselist=False, cascade="all, delete-orphan")
+    strategic_recommendations: Mapped[list["StrategicRecommendation"]] = relationship(
+        back_populates="project", cascade="all, delete-orphan")
 
+    mitigation_strategies: Mapped[list["MitigationStrategy"]] = relationship(
+        back_populates="project", cascade="all, delete-orphan")
 
 class MarketAnalysis(Base):
     __tablename__ = "market_analysis"
@@ -113,3 +117,36 @@ class FeasibilityAssessment(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
 
     project: Mapped["Project"] = relationship(back_populates="feasibility_assessment")
+
+class StrategicRecommendation(Base):
+    __tablename__ = "strategic_recommendations"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    project_id: Mapped[int] = mapped_column(
+        ForeignKey("projects.project_id")
+    )
+    result: Mapped[dict] = mapped_column(JSON)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, default=datetime.utcnow
+    )
+
+    project: Mapped["Project"] = relationship(
+        back_populates="strategic_recommendations"
+    )
+
+
+class MitigationStrategy(Base):
+    __tablename__ = "mitigation_strategies"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    project_id: Mapped[int] = mapped_column(
+        ForeignKey("projects.project_id")
+    )
+    result: Mapped[dict] = mapped_column(JSON)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, default=datetime.utcnow
+    )
+
+    project: Mapped["Project"] = relationship(
+        back_populates="mitigation_strategies"
+    )

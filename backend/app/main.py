@@ -1,9 +1,19 @@
-from fastapi import FastAPI, Depends, HTTPException, Body
+from datetime import datetime
+from fastapi import FastAPI, Depends, HTTPException, Body, Query
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 from . import models, schemas
 from .database import Base, engine, get_db
-from .llm import analyse_market, generate_swot, generate_feasibility, estimate_risk_inputs
+from .llm import (
+    analyse_market,
+    generate_swot,
+    generate_feasibility,
+    estimate_risk_inputs,
+    generate_recommendations,
+    generate_mitigation_suggestions,
+)
 from .services.risk_engine import calculate_risk
+from .services.serialization import to_json_safe
 
 Base.metadata.create_all(bind=engine)
 
@@ -234,4 +244,196 @@ def get_feasibility(project_id: int, db: Session = Depends(get_db)):
     if not project.feasibility_assessment:
         raise HTTPException(404, "Feasibility assessment not yet created for this project")
     return project.feasibility_assessment
+TAG_M3 = "Recommendations & Strategic Reasoning"
 
+# ==========================================================
+# MILESTONE 3: RECOMMENDATIONS & STRATEGIC REASONING
+# ==========================================================
+
+
+def _upsert_recommendation(db: Session, project_id: int, result: dict) -> models.StrategicRecommendation:
+    safe_result = to_json_safe(result)
+    existing = (
+        db.query(models.StrategicRecommendation)
+        .filter_by(project_id=project_id)
+        .order_by(models.StrategicRecommendation.created_at.desc())
+        .first()
+    )
+    if existing:
+        existing.result = safe_result
+        existing.created_at = datetime.utcnow()
+        record = existing
+    else:
+        record = models.StrategicRecommendation(
+            project_id=project_id,
+            result=safe_result,
+        )
+        db.add(record)
+    db.commit()
+    db.refresh(record)
+    return record
+
+
+def _upsert_mitigation(db: Session, project_id: int, result: dict) -> models.MitigationStrategy:
+    safe_result = to_json_safe(result)
+    existing = (
+        db.query(models.MitigationStrategy)
+        .filter_by(project_id=project_id)
+        .order_by(models.MitigationStrategy.created_at.desc())
+        .first()
+    )
+    if existing:
+        existing.result = safe_result
+        existing.created_at = datetime.utcnow()
+        record = existing
+    else:
+        record = models.MitigationStrategy(
+            project_id=project_id,
+            result=safe_result,
+        )
+        db.add(record)
+    db.commit()
+    db.refresh(record)
+    return record
+
+
+# 1. Generate Strategic Recommendations
+@app.post(
+    "/api/projects/{project_id}/recommendations",
+    response_model=schemas.RecommendationOut,
+    tags=[TAG_M3],
+)
+@app.post(
+    "/projects/{project_id}/recommendations",
+    response_model=schemas.RecommendationOut,
+    include_in_schema=False,
+)
+def create_recommendations(
+    project_id: int,
+    force: bool = Query(default=False, description="Force regeneration even if recommendations already exist"),
+    db: Session = Depends(get_db),
+):
+    project = db.get(models.Project, project_id)
+    if not project:
+        raise HTTPException(404, "Project not found")
+
+    if not force:
+        existing = (
+            db.query(models.StrategicRecommendation)
+            .filter_by(project_id=project_id)
+            .order_by(models.StrategicRecommendation.created_at.desc())
+            .first()
+        )
+        if existing:
+            return existing
+
+    try:
+        result = generate_recommendations(project)
+    except ValueError as e:
+        raise HTTPException(502, f"Invalid AI recommendation response: {e}")
+    except Exception as e:
+        raise HTTPException(502, f"Recommendation generation failed: {e}")
+
+    try:
+        return _upsert_recommendation(db, project_id, result)
+    except SQLAlchemyError as e:
+        db.rollback()
+        raise HTTPException(500, f"Database error saving recommendations: {e}")
+
+
+# Get Strategic Recommendations
+@app.get(
+    "/api/projects/{project_id}/recommendations",
+    response_model=list[schemas.RecommendationOut],
+    tags=[TAG_M3],
+)
+@app.get(
+    "/projects/{project_id}/recommendations",
+    response_model=list[schemas.RecommendationOut],
+    include_in_schema=False,
+)
+def get_recommendations(
+    project_id: int,
+    db: Session = Depends(get_db),
+):
+    project = db.get(models.Project, project_id)
+    if not project:
+        raise HTTPException(404, "Project not found")
+
+    return (
+        db.query(models.StrategicRecommendation)
+        .filter_by(project_id=project_id)
+        .order_by(models.StrategicRecommendation.created_at.desc())
+        .all()
+    )
+
+
+# 2. Generate Mitigation Strategies
+@app.post(
+    "/api/projects/{project_id}/mitigation",
+    response_model=schemas.MitigationOut,
+    tags=[TAG_M3],
+)
+@app.post(
+    "/projects/{project_id}/mitigation",
+    response_model=schemas.MitigationOut,
+    include_in_schema=False,
+)
+def create_mitigation(
+    project_id: int,
+    force: bool = Query(default=False, description="Force regeneration even if mitigation strategies already exist"),
+    db: Session = Depends(get_db),
+):
+    project = db.get(models.Project, project_id)
+    if not project:
+        raise HTTPException(404, "Project not found")
+
+    if not force:
+        existing = (
+            db.query(models.MitigationStrategy)
+            .filter_by(project_id=project_id)
+            .order_by(models.MitigationStrategy.created_at.desc())
+            .first()
+        )
+        if existing:
+            return existing
+
+    try:
+        result = generate_mitigation_suggestions(project)
+    except ValueError as e:
+        raise HTTPException(502, f"Invalid AI mitigation response: {e}")
+    except Exception as e:
+        raise HTTPException(502, f"Mitigation generation failed: {e}")
+
+    try:
+        return _upsert_mitigation(db, project_id, result)
+    except SQLAlchemyError as e:
+        db.rollback()
+        raise HTTPException(500, f"Database error saving mitigation strategies: {e}")
+
+
+# Get Mitigation Strategies
+@app.get(
+    "/api/projects/{project_id}/mitigation",
+    response_model=list[schemas.MitigationOut],
+    tags=[TAG_M3],
+)
+@app.get(
+    "/projects/{project_id}/mitigation",
+    response_model=list[schemas.MitigationOut],
+    include_in_schema=False,
+)
+def get_mitigation(
+    project_id: int,
+    db: Session = Depends(get_db),
+):
+    project = db.get(models.Project, project_id)
+    if not project:
+        raise HTTPException(404, "Project not found")
+
+    return (
+        db.query(models.MitigationStrategy)
+        .filter_by(project_id=project_id)
+        .order_by(models.MitigationStrategy.created_at.desc())
+        .all()
+    )

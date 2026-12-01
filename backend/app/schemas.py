@@ -86,3 +86,20 @@ class ProjectOut(ProjectCreate):
     risk_assessment: RiskAssessmentOut | None = None
     swot_analysis: SWOTOut | None = None
     feasibility_assessment: FeasibilityOut | None = None
+
+class RecommendationOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    project_id: int
+    result: dict
+    created_at: datetime
+
+
+class MitigationOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    project_id: int
+    result: dict
+    created_at: datetime
