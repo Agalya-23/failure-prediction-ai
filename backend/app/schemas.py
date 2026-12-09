@@ -96,6 +96,52 @@ class RecommendationOut(BaseModel):
     created_at: datetime
 
 
+class AgentChatInput(BaseModel):
+    agent_type: Literal["research", "math", "code"] = "research"
+    message: str = Field(min_length=1)
+    history: list[dict] = []
+
+
+class AgentChatOut(BaseModel):
+    agent_type: str
+    reply: str
+    tools_used: list[str] = []
+    model: str = ""
+
+
+class EarlyWarningOut(BaseModel):
+    project_id: int
+    failure_probability: float
+    classification: str
+    summary: str
+    warnings: list[dict]
+    ml_prediction: dict = {}
+
+
+class WhatIfInput(BaseModel):
+    budget_adequacy: int = Field(default=3, ge=1, le=5)
+    team_experience: int = Field(default=3, ge=1, le=5)
+    market_validation: int = Field(default=3, ge=1, le=5)
+    competition_intensity: int = Field(default=3, ge=1, le=5)
+    technical_readiness: int | None = Field(default=None, ge=1, le=5)
+    resource_availability: int | None = Field(default=None, ge=1, le=5)
+    regulatory_complexity: int | None = Field(default=None, ge=1, le=5)
+
+
+class WhatIfOut(BaseModel):
+    project_id: int
+    baseline_score: float
+    baseline_level: str
+    modified_score: float
+    modified_level: str
+    score_delta: float
+    success_probability_before: float
+    success_probability_after: float
+    step_by_step_impact: list[dict]
+    sub_risks_after: dict
+    modified_inputs: dict
+
+
 class MitigationOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -103,3 +149,113 @@ class MitigationOut(BaseModel):
     project_id: int
     result: dict
     created_at: datetime
+
+
+class AgentChatInput(BaseModel):
+    agent_type: Literal["research", "math", "code"] = "research"
+    message: str = Field(min_length=1)
+    history: list[dict] = []
+
+
+class AgentChatOut(BaseModel):
+    agent_type: str
+    reply: str
+    tools_used: list[str] = []
+    model: str = ""
+
+
+class EarlyWarningOut(BaseModel):
+    project_id: int
+    failure_probability: float
+    classification: str
+    summary: str
+    warnings: list[dict]
+    ml_prediction: dict = {}
+
+
+class WhatIfInput(BaseModel):
+    budget_adequacy: int = Field(default=3, ge=1, le=5)
+    team_experience: int = Field(default=3, ge=1, le=5)
+    market_validation: int = Field(default=3, ge=1, le=5)
+    competition_intensity: int = Field(default=3, ge=1, le=5)
+    technical_readiness: int | None = Field(default=None, ge=1, le=5)
+    resource_availability: int | None = Field(default=None, ge=1, le=5)
+    regulatory_complexity: int | None = Field(default=None, ge=1, le=5)
+
+
+class WhatIfOut(BaseModel):
+    project_id: int
+    baseline_score: float
+    baseline_level: str
+    modified_score: float
+    modified_level: str
+    score_delta: float
+    success_probability_before: float
+    success_probability_after: float
+    step_by_step_impact: list[dict]
+    sub_risks_after: dict
+    modified_inputs: dict
+
+
+class AgentAnalyzeInput(BaseModel):
+    research_query: str | None = None
+    math_input: str | None = None
+    code_input: str | None = None
+
+
+class AgentAnalysisOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    project_id: int
+    research_query: str | None = None
+    math_input: str | None = None
+    code_input: str | None = None
+    result: dict
+    created_at: datetime
+
+
+class AgentChatInput(BaseModel):
+    agent_type: Literal["research", "math", "code"] = "research"
+    message: str = Field(min_length=1)
+    history: list[dict] = []
+
+
+class AgentChatOut(BaseModel):
+    agent_type: str
+    reply: str
+    tools_used: list[str] = []
+    model: str = ""
+
+
+class EarlyWarningOut(BaseModel):
+    project_id: int
+    failure_probability: float
+    classification: str
+    summary: str
+    warnings: list[dict]
+    ml_prediction: dict = {}
+
+
+class WhatIfInput(BaseModel):
+    budget_adequacy: int = Field(default=3, ge=1, le=5)
+    team_experience: int = Field(default=3, ge=1, le=5)
+    market_validation: int = Field(default=3, ge=1, le=5)
+    competition_intensity: int = Field(default=3, ge=1, le=5)
+    technical_readiness: int | None = Field(default=None, ge=1, le=5)
+    resource_availability: int | None = Field(default=None, ge=1, le=5)
+    regulatory_complexity: int | None = Field(default=None, ge=1, le=5)
+
+
+class WhatIfOut(BaseModel):
+    project_id: int
+    baseline_score: float
+    baseline_level: str
+    modified_score: float
+    modified_level: str
+    score_delta: float
+    success_probability_before: float
+    success_probability_after: float
+    step_by_step_impact: list[dict]
+    sub_risks_after: dict
+    modified_inputs: dict

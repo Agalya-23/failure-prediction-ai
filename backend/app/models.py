@@ -37,6 +37,9 @@ class Project(Base):
     mitigation_strategies: Mapped[list["MitigationStrategy"]] = relationship(
         back_populates="project", cascade="all, delete-orphan")
 
+    agent_analyses: Mapped[list["AgentAnalysis"]] = relationship(
+        back_populates="project", cascade="all, delete-orphan")
+
 class MarketAnalysis(Base):
     __tablename__ = "market_analysis"
 
@@ -149,4 +152,22 @@ class MitigationStrategy(Base):
 
     project: Mapped["Project"] = relationship(
         back_populates="mitigation_strategies"
+    )
+
+
+class AgentAnalysis(Base):
+    __tablename__ = "agent_analyses"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    project_id: Mapped[int] = mapped_column(ForeignKey("projects.project_id"))
+    research_query: Mapped[str | None] = mapped_column(Text, nullable=True)
+    math_input: Mapped[str | None] = mapped_column(Text, nullable=True)
+    code_input: Mapped[str | None] = mapped_column(Text, nullable=True)
+    result: Mapped[dict] = mapped_column(JSON)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, default=datetime.utcnow
+    )
+
+    project: Mapped["Project"] = relationship(
+        back_populates="agent_analyses"
     )

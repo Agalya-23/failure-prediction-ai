@@ -12,6 +12,12 @@ sys.path.insert(0, os.path.dirname(__file__))
 import milestone3
 importlib.reload(milestone3)
 from milestone3 import show_milestone3_dashboard
+import dashboard
+importlib.reload(dashboard)
+from dashboard import show_executive_dashboard
+import early_warning
+importlib.reload(early_warning)
+from early_warning import show_early_warning_and_whatif
 
 API = "http://localhost:8001"
 
@@ -108,10 +114,13 @@ st.caption(
     "& Strategic Evaluation"
 )
 
-tab_input, tab_strategic, tab_m3, tab_history = st.tabs([
+tab_input, tab_strategic, tab_m3, tab_agents, tab_ews, tab_dashboard, tab_history = st.tabs([
     "📝 Project Input",
     "🎯 Risk, SWOT & Feasibility",
     "💡 Recommendations & Strategic Reasoning",
+    "🤖 AI Agents (Chat)",
+    "🚨 Early Warning & What-If",
+    "📊 Dashboard",
     "🗂️ Past Projects"
 ])
 
@@ -946,7 +955,159 @@ with tab_m3:
 
 
 # =====================================================
-# TAB 4: PAST PROJECTS
+# TAB 4: LANGCHAIN AI AGENTS (RESEARCH, MATH & CODE)
+# =====================================================
+
+with tab_agents:
+    st.subheader("🤖 LangChain AI Agents Chatbot")
+    st.caption(
+        "Select a submitted project, choose one of the 3 specialized LangChain agents "
+        "(Research, Math, or Code), and chat interactively with full Market & Risk context."
+    )
+
+    try:
+        r_proj = requests.get(f"{API}/api/projects", timeout=10)
+        if r_proj.status_code != 200:
+            st.error("Failed to fetch projects from backend.")
+        else:
+            agent_projects = r_proj.json()
+            if not agent_projects:
+                st.info("No projects recorded yet. Submit a project in 'Project Input' first.")
+            else:
+                sel_col1, sel_col2, sel_col3 = st.columns([1.4, 1.3, 0.5])
+
+                proj_map = {
+                    f"#{p['project_id']} - {p['project_name']} ({p['project_type']})": p
+                    for p in agent_projects
+                }
+                with sel_col1:
+                    sel_label = st.selectbox(
+                        "1. Select Project",
+                        list(proj_map.keys()),
+                        key="agent_proj_select",
+                    )
+                sel_proj = proj_map[sel_label]
+                apid = sel_proj["project_id"]
+
+                agent_options = {
+                    "🌐 Research Agent (Live Web Search)": "research",
+                    "🧮 Math Agent (Financial & Risk Calculator)": "math",
+                    "💻 Code Agent (Code Review & Architecture)": "code",
+                }
+                with sel_col2:
+                    sel_agent_label = st.selectbox(
+                        "2. Select LangChain Agent",
+                        list(agent_options.keys()),
+                        key="agent_type_select",
+                    )
+                selected_agent_type = agent_options[sel_agent_label]
+
+                chat_key = f"agent_chat_history_{apid}"
+                if chat_key not in st.session_state:
+                    st.session_state[chat_key] = []
+
+                with sel_col3:
+                    st.write("")
+                    st.write("")
+                    if st.button("🗑️ Clear", key=f"clear_chat_{apid}", use_container_width=True):
+                        st.session_state[chat_key] = []
+                        st.rerun()
+
+                has_mkt = "✅ Loaded" if sel_proj.get("market_analysis") else "⚠️ Not run yet"
+                has_risk = (
+                    f"✅ {sel_proj['risk_assessment']['overall_risk_score']}% ({sel_proj['risk_assessment']['risk_level']})"
+                    if sel_proj.get("risk_assessment")
+                    else "⚠️ Not run yet"
+                )
+                st.caption(
+                    f"**Industry:** {sel_proj['industry']} | **Budget:** ${float(sel_proj['budget']):,.2f} | "
+                    f"**Market Context:** {has_mkt} | **Risk Context:** {has_risk}"
+                )
+
+                st.markdown("---")
+
+                # Display chat messages
+                chat_history = st.session_state[chat_key]
+                if not chat_history:
+                    st.info(
+                        f"Start chatting with **{sel_agent_label}** about **{sel_proj['project_name']}**! "
+                        "Ask for live market research, runway/ROI math, or paste code for review."
+                    )
+                else:
+                    for msg in chat_history:
+                        role = msg["role"]
+                        avatar = "🧑" if role == "user" else "🤖"
+                        with st.chat_message(role, avatar=avatar):
+                            if role == "assistant" and msg.get("agent_label"):
+                                tools_txt = ", ".join(msg.get("tools_used") or [])
+                                badge = f"**{msg['agent_label']}**" + (f" • Tool: `{tools_txt}`" if tools_txt else "")
+                                st.caption(badge)
+                            st.markdown(msg["content"])
+
+                # Chat input text field + Send button
+                with st.form(f"agent_chat_form_{apid}", clear_on_submit=True):
+                    user_msg = st.text_area(
+                        "Your message (ask a question, enter calculations, or paste code)",
+                        height=95,
+                        placeholder="Type your message to the selected agent...",
+                    )
+                    send_btn = st.form_submit_button("💬 Send Message", use_container_width=True)
+
+                if send_btn:
+                    if not user_msg.strip():
+                        st.warning("Please enter a message before sending.")
+                    else:
+                        clean_msg = user_msg.strip()
+                        st.session_state[chat_key].append({"role": "user", "content": clean_msg})
+
+                        with st.spinner(f"{sel_agent_label} is thinking..."):
+                            resp = requests.post(
+                                f"{API}/api/projects/{apid}/agent-chat",
+                                json={
+                                    "agent_type": selected_agent_type,
+                                    "message": clean_msg,
+                                    "history": [
+                                        {"role": m["role"], "content": m["content"]}
+                                        for m in st.session_state[chat_key][:-1]
+                                    ],
+                                },
+                                timeout=120,
+                            )
+                        if resp.ok:
+                            data = resp.json()
+                            st.session_state[chat_key].append({
+                                "role": "assistant",
+                                "content": data.get("reply", ""),
+                                "agent_label": sel_agent_label,
+                                "tools_used": data.get("tools_used", []),
+                            })
+                            st.rerun()
+                        else:
+                            st.error(f"Agent chat failed: {resp.text}")
+    except requests.exceptions.RequestException:
+        st.warning(f"Could not connect to backend at {API}. Ensure FastAPI is running on port 8001.")
+    except Exception as exc:
+        st.error(f"Error in AI Agents chat tab: {exc}")
+
+
+# =====================================================
+# TAB 5: EARLY WARNING & WHAT-IF SIMULATOR
+# =====================================================
+
+with tab_ews:
+    show_early_warning_and_whatif(API)
+
+
+# =====================================================
+# TAB 6: EXECUTIVE DASHBOARD (MILESTONE 4)
+# =====================================================
+
+with tab_dashboard:
+    show_executive_dashboard(API)
+
+
+# =====================================================
+# TAB 6: PAST PROJECTS
 # =====================================================
 
 with tab_history:

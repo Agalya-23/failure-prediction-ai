@@ -14,6 +14,8 @@ from .llm import (
 )
 from .services.risk_engine import calculate_risk
 from .services.serialization import to_json_safe
+from .services.langchain_agents import run_all_agents, chat_with_agent
+from .services.early_warning import evaluate_early_warning, simulate_what_if
 
 Base.metadata.create_all(bind=engine)
 
@@ -437,3 +439,147 @@ def get_mitigation(
         .order_by(models.MitigationStrategy.created_at.desc())
         .all()
     )
+
+
+# ==========================================================
+# LANGCHAIN MULTI-AGENT (RESEARCH, MATH & CODE)
+# ==========================================================
+
+TAG_AGENTS = "LangChain Agents (Research, Math & Code)"
+
+
+@app.post(
+    "/api/projects/{project_id}/agent-analyze",
+    response_model=schemas.AgentAnalysisOut,
+    tags=[TAG_AGENTS],
+)
+@app.post(
+    "/projects/{project_id}/agent-analyze",
+    response_model=schemas.AgentAnalysisOut,
+    include_in_schema=False,
+)
+def run_agent_analysis(
+    project_id: int,
+    payload: schemas.AgentAnalyzeInput = Body(default_factory=schemas.AgentAnalyzeInput),
+    db: Session = Depends(get_db),
+):
+    project = db.get(models.Project, project_id)
+    if not project:
+        raise HTTPException(404, "Project not found")
+
+    try:
+        result = run_all_agents(
+            project=project,
+            research_query=payload.research_query,
+            math_input=payload.math_input,
+            code_input=payload.code_input,
+        )
+    except Exception as e:
+        raise HTTPException(502, f"LangChain agent analysis failed: {e}")
+
+    try:
+        record = models.AgentAnalysis(
+            project_id=project_id,
+            research_query=payload.research_query,
+            math_input=payload.math_input,
+            code_input=payload.code_input,
+            result=to_json_safe(result),
+        )
+        db.add(record)
+        db.commit()
+        db.refresh(record)
+        return record
+    except SQLAlchemyError as e:
+        db.rollback()
+        raise HTTPException(500, f"Database error saving agent analysis: {e}")
+
+
+@app.get(
+    "/api/projects/{project_id}/agent-analyze",
+    response_model=list[schemas.AgentAnalysisOut],
+    tags=[TAG_AGENTS],
+)
+@app.get(
+    "/projects/{project_id}/agent-analyze",
+    response_model=list[schemas.AgentAnalysisOut],
+    include_in_schema=False,
+)
+def get_agent_analyses(
+    project_id: int,
+    db: Session = Depends(get_db),
+):
+    project = db.get(models.Project, project_id)
+    if not project:
+        raise HTTPException(404, "Project not found")
+
+    return (
+        db.query(models.AgentAnalysis)
+        .filter_by(project_id=project_id)
+        .order_by(models.AgentAnalysis.created_at.desc())
+        .all()
+    )
+
+
+@app.post(
+    "/api/projects/{project_id}/agent-chat",
+    response_model=schemas.AgentChatOut,
+    tags=[TAG_AGENTS],
+)
+@app.post(
+    "/projects/{project_id}/agent-chat",
+    response_model=schemas.AgentChatOut,
+    include_in_schema=False,
+)
+def chat_agent_endpoint(
+    project_id: int,
+    payload: schemas.AgentChatInput,
+    db: Session = Depends(get_db),
+):
+    project = db.get(models.Project, project_id)
+    if not project:
+        raise HTTPException(404, "Project not found")
+
+    try:
+        return chat_with_agent(
+            project=project,
+            agent_type=payload.agent_type,
+            message=payload.message,
+            history=payload.history,
+        )
+    except Exception as e:
+        raise HTTPException(502, f"LangChain agent chat failed: {e}")
+
+
+# ==========================================================
+# EARLY WARNING SYSTEM & WHAT-IF SIMULATOR
+# ==========================================================
+
+TAG_EWS = "Early Warning & What-If Simulator"
+
+
+@app.get(
+    "/api/projects/{project_id}/early-warning",
+    response_model=schemas.EarlyWarningOut,
+    tags=[TAG_EWS],
+)
+def get_early_warning(project_id: int, db: Session = Depends(get_db)):
+    project = db.get(models.Project, project_id)
+    if not project:
+        raise HTTPException(404, "Project not found")
+    return evaluate_early_warning(project)
+
+
+@app.post(
+    "/api/projects/{project_id}/what-if",
+    response_model=schemas.WhatIfOut,
+    tags=[TAG_EWS],
+)
+def run_what_if_simulation(
+    project_id: int,
+    payload: schemas.WhatIfInput,
+    db: Session = Depends(get_db),
+):
+    project = db.get(models.Project, project_id)
+    if not project:
+        raise HTTPException(404, "Project not found")
+    return simulate_what_if(project, payload)
