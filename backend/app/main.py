@@ -15,7 +15,8 @@ from .llm import (
 from .services.risk_engine import calculate_risk
 from .services.serialization import to_json_safe
 from .services.langchain_agents import run_all_agents, chat_with_agent
-from .services.early_warning import evaluate_early_warning, simulate_what_if
+from .services.early_warning import evaluate_early_warning
+from .services.what_if_service import simulate_what_if
 
 Base.metadata.create_all(bind=engine)
 

@@ -3,6 +3,7 @@
 import html
 import requests
 import streamlit as st
+from icons import svg_icon
 
 RISK_FILTER_CATEGORIES = [
     "All Risks",
@@ -174,9 +175,9 @@ def _safe_post(url: str, timeout: int = 120):
 
 
 def _render_recommendations_column(rec_records: list | None):
-    _render_html("""
+    _render_html(f"""
     <div class="m3-col-header">
-        <div class="m3-col-title">💡 AI Strategic Recommendations</div>
+        <div class="m3-col-title">{svg_icon("lightbulb", "#fbbf24", 18)} AI Strategic Recommendations</div>
         <span class="m3-gemini-badge">Gemini Powered</span>
     </div>
     """)
@@ -225,10 +226,10 @@ def _render_recommendations_column(rec_records: list | None):
 
 
 def _render_mitigation_column(pid: int, mit_records: list | None):
-    _render_html("""
+    _render_html(f"""
     <div class="m3-col-header">
-        <div class="m3-col-title">🛡️ Risk Mitigation & Improvement Engine</div>
-        <span style="font-size:18px;">🛡️</span>
+        <div class="m3-col-title">{svg_icon("shield_check", "#34d399", 18)} Risk Mitigation & Improvement Engine</div>
+        <span>{svg_icon("shield_alert", "#60a5fa", 18)}</span>
     </div>
     """)
 
@@ -312,7 +313,7 @@ def _render_mitigation_column(pid: int, mit_records: list | None):
             )
             _render_html(f"""
             <div class="m3-card" style="border-left:3px solid #10b981;">
-                <div class="m3-card-title" style="margin-bottom:6px;">✅ Overall Business Improvements</div>
+                <div class="m3-card-title" style="margin-bottom:6px;">{svg_icon("check_circle", "#10b981", 16)} Overall Business Improvements</div>
                 <ul style="font-size:12.5px;padding-left:18px;margin:0;color:rgba(255,255,255,0.85);">{bullets}</ul>
             </div>
             """)
@@ -321,7 +322,7 @@ def _render_mitigation_column(pid: int, mit_records: list | None):
 def show_milestone3_dashboard(api_base: str):
     _inject_m3_css()
 
-    st.subheader("Recommendations & Strategic Reasoning")
+    st.subheader(":material/lightbulb: Recommendations & Strategic Reasoning")
     st.caption(
         "Automatic Gemini-powered strategic recommendations "
         "and risk mitigation tailored to each project"

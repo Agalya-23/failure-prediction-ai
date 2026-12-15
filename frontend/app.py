@@ -18,6 +18,7 @@ from dashboard import show_executive_dashboard
 import early_warning
 importlib.reload(early_warning)
 from early_warning import show_early_warning_and_whatif
+from icons import svg_icon
 
 API = "http://localhost:8001"
 
@@ -107,7 +108,7 @@ _render_html("""
 # MAIN TITLE AND TABS
 # ----------------------------------------------------
 
-st.title("Failure Prediction AI")
+st.title(":material/query_stats: Failure Prediction AI")
 
 st.caption(
     "AI-Powered Startup Risk Scoring, Market Intelligence "
@@ -115,13 +116,13 @@ st.caption(
 )
 
 tab_input, tab_strategic, tab_m3, tab_agents, tab_ews, tab_dashboard, tab_history = st.tabs([
-    "📝 Project Input",
-    "🎯 Risk, SWOT & Feasibility",
-    "💡 Recommendations & Strategic Reasoning",
-    "🤖 AI Agents (Chat)",
-    "🚨 Early Warning & What-If",
-    "📊 Dashboard",
-    "🗂️ Past Projects"
+    ":material/edit_document: Project Input",
+    ":material/shield: Risk, SWOT & Feasibility",
+    ":material/lightbulb: Recommendations & Strategic Reasoning",
+    ":material/smart_toy: AI Agents (Chat)",
+    ":material/notification_important: Early Warning & What-If",
+    ":material/dashboard: Dashboard",
+    ":material/folder_open: Past Projects"
 ])
 
 
@@ -150,7 +151,7 @@ def show_market_analysis(p: dict):
 
     with left:
 
-        st.subheader("Market Trends")
+        st.subheader(":material/trending_up: Market Trends")
 
         trends = m.get("trends", [])
 
@@ -170,7 +171,7 @@ def show_market_analysis(p: dict):
 
     with right:
 
-        st.subheader("Competitor Landscape")
+        st.subheader(":material/groups: Competitor Landscape")
 
         comps = p.get("competitors", [])
 
@@ -191,9 +192,9 @@ def show_strategic_dashboard(p: dict, key_prefix: str = "main"):
     pid = p["project_id"]
 
     sub_t1, sub_t2, sub_t3 = st.tabs([
-        "⚡ 1. Risk Score Engine",
-        "▦ 2. SWOT Analysis",
-        "📋 3. Feasibility Assessment"
+        ":material/speed: 1. Risk Score Engine",
+        ":material/grid_view: 2. SWOT Analysis",
+        ":material/fact_check: 3. Feasibility Assessment"
     ])
 
     # =================================================
@@ -452,7 +453,7 @@ def show_strategic_dashboard(p: dict, key_prefix: str = "main"):
                 ])
                 _render_html(f"""
                 <div class="swot-card swot-strengths">
-                    <div class="swot-title" style="color:#81c784;">🟢 Strengths</div>
+                    <div class="swot-title" style="color:#81c784;">{svg_icon("plus_circle", "#81c784", 18)} Strengths</div>
                     <ul style="font-size:13px;padding-left:18px;margin:0;color:rgba(255,255,255,0.9);">{items_html}</ul>
                 </div>
                 """)
@@ -464,7 +465,7 @@ def show_strategic_dashboard(p: dict, key_prefix: str = "main"):
                 ])
                 _render_html(f"""
                 <div class="swot-card swot-weaknesses">
-                    <div class="swot-title" style="color:#e57373;">🔴 Weaknesses</div>
+                    <div class="swot-title" style="color:#e57373;">{svg_icon("minus_circle", "#e57373", 18)} Weaknesses</div>
                     <ul style="font-size:13px;padding-left:18px;margin:0;color:rgba(255,255,255,0.9);">{items_html}</ul>
                 </div>
                 """)
@@ -478,7 +479,7 @@ def show_strategic_dashboard(p: dict, key_prefix: str = "main"):
                 ])
                 _render_html(f"""
                 <div class="swot-card swot-opportunities">
-                    <div class="swot-title" style="color:#64b5f6;">📈 Opportunities</div>
+                    <div class="swot-title" style="color:#64b5f6;">{svg_icon("trending_up", "#64b5f6", 18)} Opportunities</div>
                     <ul style="font-size:13px;padding-left:18px;margin:0;color:rgba(255,255,255,0.9);">{items_html}</ul>
                 </div>
                 """)
@@ -490,7 +491,7 @@ def show_strategic_dashboard(p: dict, key_prefix: str = "main"):
                 ])
                 _render_html(f"""
                 <div class="swot-card swot-threats">
-                    <div class="swot-title" style="color:#ffb74d;">⚠️ Threats</div>
+                    <div class="swot-title" style="color:#ffb74d;">{svg_icon("alert_triangle", "#ffb74d", 18)} Threats</div>
                     <ul style="font-size:13px;padding-left:18px;margin:0;color:rgba(255,255,255,0.9);">{items_html}</ul>
                 </div>
                 """)
@@ -550,23 +551,23 @@ def show_strategic_dashboard(p: dict, key_prefix: str = "main"):
             </div>
             """)
 
-            st.markdown("##### 📌 Detailed Feasibility Breakdown")
+            st.markdown("##### :material/checklist: Detailed Feasibility Breakdown")
 
             _render_html(f"""
             <div class="feasibility-box">
-                <strong>🛠️ Resources & Requirements:</strong>
+                <strong>{svg_icon("wrench", "#26a69a", 15)} Resources & Requirements:</strong>
                 <p style="margin:4px 0 0 0;font-size:13.5px;color:rgba(255,255,255,0.85);">{_esc(feas.get('resources', ''))}</p>
             </div>
             <div class="feasibility-box">
-                <strong>⏳ Realistic Timeline:</strong>
+                <strong>{svg_icon("clock", "#26a69a", 15)} Realistic Timeline:</strong>
                 <p style="margin:4px 0 0 0;font-size:13.5px;color:rgba(255,255,255,0.85);">{_esc(feas.get('timeline', ''))}</p>
             </div>
             <div class="feasibility-box">
-                <strong>🚀 Core Advantages:</strong>
+                <strong>{svg_icon("zap", "#26a69a", 15)} Core Advantages:</strong>
                 <p style="margin:4px 0 0 0;font-size:13.5px;color:rgba(255,255,255,0.85);">{_esc(feas.get('advantages', ''))}</p>
             </div>
             <div class="feasibility-box">
-                <strong>🔍 Proofs & Market Validation:</strong>
+                <strong>{svg_icon("shield_check", "#26a69a", 15)} Proofs & Market Validation:</strong>
                 <p style="margin:4px 0 0 0;font-size:13.5px;color:rgba(255,255,255,0.85);">{_esc(feas.get('proofs', ''))}</p>
             </div>
             """)
@@ -959,7 +960,7 @@ with tab_m3:
 # =====================================================
 
 with tab_agents:
-    st.subheader("🤖 LangChain AI Agents Chatbot")
+    st.subheader(":material/smart_toy: LangChain AI Agents Chatbot")
     st.caption(
         "Select a submitted project, choose one of the 3 specialized LangChain agents "
         "(Research, Math, or Code), and chat interactively with full Market & Risk context."
@@ -1009,7 +1010,7 @@ with tab_agents:
                 with sel_col3:
                     st.write("")
                     st.write("")
-                    if st.button("🗑️ Clear", key=f"clear_chat_{apid}", use_container_width=True):
+                    if st.button(":material/delete_outline: Clear", key=f"clear_chat_{apid}", use_container_width=True):
                         st.session_state[chat_key] = []
                         st.rerun()
 
@@ -1051,7 +1052,7 @@ with tab_agents:
                         height=95,
                         placeholder="Type your message to the selected agent...",
                     )
-                    send_btn = st.form_submit_button("💬 Send Message", use_container_width=True)
+                    send_btn = st.form_submit_button(":material/send: Send Message", use_container_width=True)
 
                 if send_btn:
                     if not user_msg.strip():

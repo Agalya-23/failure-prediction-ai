@@ -135,11 +135,14 @@ class WhatIfOut(BaseModel):
     modified_score: float
     modified_level: str
     score_delta: float
+    status: str = "Unchanged"
+    message: str = ""
     success_probability_before: float
     success_probability_after: float
     step_by_step_impact: list[dict]
     sub_risks_after: dict
     modified_inputs: dict
+    ml_prediction: dict = {}
 
 
 class MitigationOut(BaseModel):
@@ -190,11 +193,14 @@ class WhatIfOut(BaseModel):
     modified_score: float
     modified_level: str
     score_delta: float
+    status: str = "Unchanged"
+    message: str = ""
     success_probability_before: float
     success_probability_after: float
     step_by_step_impact: list[dict]
     sub_risks_after: dict
     modified_inputs: dict
+    ml_prediction: dict = {}
 
 
 class AgentAnalyzeInput(BaseModel):
@@ -254,8 +260,11 @@ class WhatIfOut(BaseModel):
     modified_score: float
     modified_level: str
     score_delta: float
+    status: str = "Unchanged"
+    message: str = ""
     success_probability_before: float
     success_probability_after: float
     step_by_step_impact: list[dict]
     sub_risks_after: dict
     modified_inputs: dict
+    ml_prediction: dict = {}

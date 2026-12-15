@@ -4,6 +4,7 @@ import html
 import pandas as pd
 import requests
 import streamlit as st
+from icons import svg_icon
 
 
 def _esc(val) -> str:
@@ -27,7 +28,7 @@ TIER_COLORS = {
 
 
 def show_early_warning_and_whatif(api_base: str):
-    st.subheader("🚨 Failure Prediction / Early Warning & What-If Simulator")
+    st.subheader(":material/notification_important: Failure Prediction / Early Warning & What-If Simulator")
     st.caption(
         "Classify project failure risk (Critical, High, Moderate, Low Risk, Safe), "
         "inspect why, and simulate future condition improvements."
@@ -72,7 +73,7 @@ def show_early_warning_and_whatif(api_base: str):
     # LEFT: EARLY WARNING SYSTEM (Classification + 4 Points)
     # ==========================================================
     with col_ews:
-        st.markdown("#### 1️⃣ Early Warning System")
+        st.markdown("#### :material/gpp_maybe: Early Warning System")
         tier = ews.get("classification", "Moderate")
         f_prob = float(ews.get("failure_probability", 50.0))
         fg, bg = TIER_COLORS.get(tier, ("#f59e0b", "rgba(245, 158, 11, 0.16)"))
@@ -96,7 +97,7 @@ def show_early_warning_and_whatif(api_base: str):
         ml_pred = ews.get("ml_prediction") or {}
         if ml_pred.get("predicted_class"):
             st.markdown(
-                f"🤖 **Random Forest ML Model:** Predicted **`{ml_pred['predicted_class']}`** "
+                f":material/psychology: **Random Forest ML Model:** Predicted **`{ml_pred['predicted_class']}`** "
                 f"({ml_pred.get('confidence', 0):.1f}% confidence)"
             )
             probs = ml_pred.get("probabilities") or {}
@@ -107,7 +108,7 @@ def show_early_warning_and_whatif(api_base: str):
                 }).set_index("Risk Class")
                 st.bar_chart(df_ml, height=150)
 
-        st.markdown("##### 🔍 Why It's Classified Here (4 Key Warning Points)")
+        st.markdown("##### :material/warning: Why It's Classified Here (4 Key Warning Points)")
 
         for idx, w in enumerate(ews.get("warnings", [])[:4], 1):
             sev = w.get("severity", "Moderate")
@@ -115,7 +116,7 @@ def show_early_warning_and_whatif(api_base: str):
             _render_html(f"""
             <div style="background:rgba(255,255,255,0.03);border-left:3px solid {s_fg};border-radius:8px;padding:10px 12px;margin-bottom:8px;">
                 <div style="display:flex;justify-content:space-between;align-items:center;">
-                    <strong style="font-size:13.5px;">{idx}. {_esc(w.get('title'))}</strong>
+                    <strong style="font-size:13.5px;">{svg_icon("alert_triangle", s_fg, 14)} {idx}. {_esc(w.get('title'))}</strong>
                     <span style="font-size:11px;font-weight:700;color:{s_fg};">{_esc(sev)}</span>
                 </div>
                 <div style="font-size:12.5px;color:rgba(255,255,255,0.82);margin-top:4px;">
@@ -128,7 +129,7 @@ def show_early_warning_and_whatif(api_base: str):
     # RIGHT: WHAT-IF CONDITION SIMULATOR
     # ==========================================================
     with col_whatif:
-        st.markdown("#### 2️⃣ What-If Condition Simulator")
+        st.markdown("#### :material/tune: What-If Condition Simulator")
         st.caption("Modify project conditions to simulate future impact on the risk score.")
 
         risk = proj.get("risk_assessment") or {}
@@ -159,7 +160,7 @@ def show_early_warning_and_whatif(api_base: str):
                     help="Lower = less crowded market",
                 )
 
-            sim_btn = st.form_submit_button("🔮 Simulate What-If Impact", use_container_width=True)
+            sim_btn = st.form_submit_button(":material/auto_graph: Simulate What-If Impact", use_container_width=True)
 
         if sim_btn:
             sim_payload = {
@@ -187,7 +188,21 @@ def show_early_warning_and_whatif(api_base: str):
             m2.metric("Modified Risk Score", f"{m_score:.1f}%", f"{delta:+.1f} pts", delta_color="inverse")
             m3.metric("Success Prob. After", f"{sim_res['success_probability_after']:.1f}%", f"{-delta:+.1f}%", delta_color="normal")
 
-            st.markdown("##### 📈 Step-by-Step Impact of Changes")
+            sim_status = sim_res.get("status", "")
+            sim_msg = sim_res.get("message", "")
+            sim_ml = sim_res.get("ml_prediction") or {}
+            if sim_msg:
+                st.info(
+                    f"**Status: {sim_status}** — {sim_msg}. "
+                    + (
+                        f"🤖 **Simulated ML Prediction:** `{sim_ml.get('warning_level', sim_ml.get('predicted_class'))}` "
+                        f"({sim_ml.get('confidence', 0):.1f}% confidence)"
+                        if sim_ml.get("predicted_class")
+                        else ""
+                    )
+                )
+
+            st.markdown("##### :material/trending_down: Step-by-Step Impact of Changes")
             steps = sim_res.get("step_by_step_impact", [])
             for stp in steps:
                 d_txt = f" ({stp['delta']:+.1f})" if stp["delta"] != 0 else ""

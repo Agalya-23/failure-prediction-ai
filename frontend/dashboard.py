@@ -5,6 +5,7 @@ import json
 import pandas as pd
 import requests
 import streamlit as st
+from icons import svg_icon
 
 
 def _esc(val) -> str:
@@ -187,7 +188,7 @@ def show_executive_dashboard(api_base: str):
     </style>
     """)
 
-    st.subheader("📊 Executive Risk Analytics Dashboard")
+    st.subheader(":material/dashboard: Executive Risk Analytics Dashboard")
     st.caption("Unified Risk Analytics, Assessment Report & Strategic Insights across all Milestones")
 
     projects, err = _safe_get(f"{api_base}/api/projects", timeout=10)
@@ -245,7 +246,7 @@ def show_executive_dashboard(api_base: str):
     # COLUMN 1: RISK ANALYTICS (2x2 KPI Grid + Breakdown Chart)
     # ==========================================================
     with col_left:
-        st.markdown("#### 📊 Risk Analytics")
+        st.markdown("#### :material/bar_chart: Risk Analytics")
 
         overall = round(float(risk.get("overall_risk_score", 0.0)), 1) if risk else None
         prob = round(float(risk.get("success_probability_indicator", 0.0)), 1) if risk else None
@@ -263,7 +264,7 @@ def show_executive_dashboard(api_base: str):
             ov_sub = f"{_esc(risk.get('risk_level', 'Pending'))} Risk" if risk else "Run Risk Engine"
             _render_html(f"""
             <div class="dash-kpi">
-                <div class="dash-kpi-label">Overall Risk</div>
+                <div class="dash-kpi-label">{svg_icon("shield_alert", ov_col, 14)} Overall Risk</div>
                 <div class="dash-kpi-val" style="color:{ov_col};">{ov_txt}</div>
                 <div class="dash-kpi-sub">{ov_sub}</div>
             </div>
@@ -273,7 +274,7 @@ def show_executive_dashboard(api_base: str):
             mk_col = _risk_color(mkt_risk) if mkt_risk is not None else "#94a3b8"
             _render_html(f"""
             <div class="dash-kpi">
-                <div class="dash-kpi-label">Market Risk</div>
+                <div class="dash-kpi-label">{svg_icon("globe", mk_col, 14)} Market Risk</div>
                 <div class="dash-kpi-val" style="color:{mk_col};">{mk_txt}</div>
                 <div class="dash-kpi-sub">TAM: {_esc(mkt.get('tam', 'N/A'))}</div>
             </div>
@@ -284,7 +285,7 @@ def show_executive_dashboard(api_base: str):
             pr_col = "#10b981" if (prob is not None and prob >= 50) else ("#f59e0b" if prob is not None else "#94a3b8")
             _render_html(f"""
             <div class="dash-kpi">
-                <div class="dash-kpi-label">Success Prob.</div>
+                <div class="dash-kpi-label">{svg_icon("trending_up", pr_col, 14)} Success Prob.</div>
                 <div class="dash-kpi-val" style="color:{pr_col};">{pr_txt}</div>
                 <div class="dash-kpi-sub">Feasibility: {f'{feas_score:.0f}%' if feas_score is not None else 'N/A'}</div>
             </div>
@@ -294,7 +295,7 @@ def show_executive_dashboard(api_base: str):
             tc_col = _risk_color(tech_risk) if tech_risk is not None else "#94a3b8"
             _render_html(f"""
             <div class="dash-kpi">
-                <div class="dash-kpi-label">Tech Risk</div>
+                <div class="dash-kpi-label">{svg_icon("cpu", tc_col, 14)} Tech Risk</div>
                 <div class="dash-kpi-val" style="color:{tc_col};">{tc_txt}</div>
                 <div class="dash-kpi-sub">Financial: {f'{fin_risk:.0f}%' if fin_risk is not None else 'N/A'}</div>
             </div>
@@ -316,11 +317,11 @@ def show_executive_dashboard(api_base: str):
     with col_mid:
         h_c1, h_c2 = st.columns([2.2, 1])
         with h_c1:
-            st.markdown("#### 📄 Assessment Report")
+            st.markdown("#### :material/description: Assessment Report")
         with h_c2:
             export_md = _build_export_markdown(proj, latest_rec, latest_mit, ews_data, what_if_data)
             st.download_button(
-                "📥 Export Report",
+                ":material/download: Export Report",
                 data=export_md,
                 file_name=f"{proj['project_name'].replace(' ', '_')}_report.md",
                 mime="text/markdown",
@@ -342,7 +343,7 @@ def show_executive_dashboard(api_base: str):
         _render_html(f"""
         <div class="dash-card">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-                <strong style="font-size:15px;">Key Findings</strong>
+                <strong style="font-size:15px;">{svg_icon("search", "#f87171", 16)} Key Findings</strong>
                 <span class="dash-badge badge-high">High Priority</span>
             </div>
             <ul style="font-size:13px;padding-left:18px;margin:0;color:rgba(255,255,255,0.86);">
@@ -365,7 +366,7 @@ def show_executive_dashboard(api_base: str):
         _render_html(f"""
         <div class="dash-card">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-                <strong style="font-size:15px;">Risk Assessment</strong>
+                <strong style="font-size:15px;">{svg_icon("shield_alert", "#fbbf24", 16)} Risk Assessment</strong>
                 <span class="dash-badge badge-med">Medium Priority</span>
             </div>
             {risk_html}
@@ -396,7 +397,7 @@ def show_executive_dashboard(api_base: str):
         _render_html(f"""
         <div class="dash-card">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-                <strong style="font-size:15px;">Recommendations</strong>
+                <strong style="font-size:15px;">{svg_icon("list_checks", "#f87171", 16)} Recommendations</strong>
                 <span class="dash-badge badge-high">Action Required</span>
             </div>
             <ol style="font-size:13px;padding-left:18px;margin:0;color:rgba(255,255,255,0.86);">
@@ -409,7 +410,7 @@ def show_executive_dashboard(api_base: str):
     # COLUMN 3: STRATEGIC INSIGHTS + RECOMMENDED NEXT STEPS
     # ==========================================================
     with col_right:
-        st.markdown("#### 💡 Strategic Insights")
+        st.markdown("#### :material/tips_and_updates: Strategic Insights")
 
         # Card A: Funding / Financial Strategy (Critical Impact)
         fin_text = ""
@@ -425,7 +426,7 @@ def show_executive_dashboard(api_base: str):
         _render_html(f"""
         <div class="dash-card">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-                <strong style="font-size:15px;">Funding Strategy</strong>
+                <strong style="font-size:15px;">{svg_icon("wallet", "#f87171", 16)} Funding Strategy</strong>
                 <span class="dash-badge badge-high">Critical Impact</span>
             </div>
             <div style="font-size:13px;color:rgba(255,255,255,0.85);">
@@ -444,7 +445,7 @@ def show_executive_dashboard(api_base: str):
         _render_html(f"""
         <div class="dash-card">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-                <strong style="font-size:15px;">Technical Advantage</strong>
+                <strong style="font-size:15px;">{svg_icon("zap", "#fbbf24", 16)} Technical Advantage</strong>
                 <span class="dash-badge badge-med">Medium Impact</span>
             </div>
             <div style="font-size:13px;color:rgba(255,255,255,0.85);">
@@ -487,7 +488,7 @@ def show_executive_dashboard(api_base: str):
     # BOTTOM ROW: SWOT & FEASIBILITY SUMMARY
     # ==========================================================
     st.markdown("---")
-    st.markdown("#### 🧭 SWOT & Feasibility Overview")
+    st.markdown("#### :material/explore: SWOT & Feasibility Overview")
     b_swot, b_feas = st.columns(2, gap="medium")
     with b_swot:
         s_top = (swot.get("strengths") or ["Not generated yet"])[0]
@@ -496,11 +497,11 @@ def show_executive_dashboard(api_base: str):
         t_top = (swot.get("threats") or ["Not generated yet"])[0]
         _render_html(f"""
         <div class="dash-card">
-            <strong style="font-size:14px;">SWOT Highlights</strong>
-            <div style="font-size:12.5px;margin-top:6px;">🟢 <strong>Strength:</strong> {_esc(s_top)}</div>
-            <div style="font-size:12.5px;margin-top:4px;">🔴 <strong>Weakness:</strong> {_esc(w_top)}</div>
-            <div style="font-size:12.5px;margin-top:4px;">📈 <strong>Opportunity:</strong> {_esc(o_top)}</div>
-            <div style="font-size:12.5px;margin-top:4px;">⚠️ <strong>Threat:</strong> {_esc(t_top)}</div>
+            <strong style="font-size:14px;">{svg_icon("bar_chart", "#93c5fd", 15)} SWOT Highlights</strong>
+            <div style="font-size:12.5px;margin-top:6px;">{svg_icon("plus_circle", "#81c784", 14)} <strong>Strength:</strong> {_esc(s_top)}</div>
+            <div style="font-size:12.5px;margin-top:4px;">{svg_icon("minus_circle", "#e57373", 14)} <strong>Weakness:</strong> {_esc(w_top)}</div>
+            <div style="font-size:12.5px;margin-top:4px;">{svg_icon("trending_up", "#64b5f6", 14)} <strong>Opportunity:</strong> {_esc(o_top)}</div>
+            <div style="font-size:12.5px;margin-top:4px;">{svg_icon("alert_triangle", "#ffb74d", 14)} <strong>Threat:</strong> {_esc(t_top)}</div>
         </div>
         """)
     with b_feas:
@@ -509,8 +510,8 @@ def show_executive_dashboard(api_base: str):
         f_tm = feas.get("timeline", "Timeline not assessed yet")
         _render_html(f"""
         <div class="dash-card">
-            <strong style="font-size:14px;">Feasibility Summary ({_esc(f_sc)})</strong>
+            <strong style="font-size:14px;">{svg_icon("shield_check", "#26a69a", 15)} Feasibility Summary ({_esc(f_sc)})</strong>
             <div style="font-size:12.5px;margin-top:6px;"><strong>Status:</strong> {_esc(f_st)}</div>
-            <div style="font-size:12.5px;margin-top:4px;"><strong>Timeline:</strong> {_esc(str(f_tm)[:180])}{"..." if len(str(f_tm)) > 180 else ""}</div>
+            <div style="font-size:12.5px;margin-top:4px;">{svg_icon("clock", "#93c5fd", 13)} <strong>Timeline:</strong> {_esc(str(f_tm)[:180])}{"..." if len(str(f_tm)) > 180 else ""}</div>
         </div>
         """)

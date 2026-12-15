@@ -1,42 +1,4 @@
-from pathlib import Path
-import joblib
-import pandas as pd
-from app.schemas import RiskInput, WhatIfInput
-from app.services.risk_engine import calculate_risk
-
-_ML_BUNDLE = None
-
-
-def _get_ml_bundle():
-    global _ML_BUNDLE
-    if _ML_BUNDLE is None:
-        model_path = Path(__file__).resolve().parent.parent.parent / "ml" / "failure_model.pkl"
-        if model_path.exists():
-            _ML_BUNDLE = joblib.load(model_path)
-    return _ML_BUNDLE
-
-
-def predict_with_ml(inputs: dict) -> dict:
-    """Run Random Forest prediction using ml/failure_model.pkl."""
-    bundle = _get_ml_bundle()
-    if not bundle:
-        return {}
-    model = bundle["model"]
-    features = bundle["features"]
-    classes = bundle["classes"]
-
-    row = {f: int(inputs.get(f, inputs.get("technical_readiness", 3))) for f in features}
-    df_row = pd.DataFrame([row], columns=features)
-    pred_class = str(model.predict(df_row)[0])
-    probs = model.predict_proba(df_row)[0]
-    prob_map = {str(cls): round(float(p) * 100, 1) for cls, p in zip(classes, probs)}
-
-    return {
-        "predicted_class": pred_class,
-        "confidence": prob_map.get(pred_class, 0.0),
-        "probabilities": prob_map,
-        "model_name": "RandomForestClassifier (150 trees)",
-    }
+from app.services.ml_prediction_service import predict_project_risk
 
 
 def classify_failure_level(score: float) -> str:
@@ -164,7 +126,10 @@ def evaluate_early_warning(project) -> dict:
         "competition_intensity": 4 if len(comps) >= 3 else 3,
         "regulatory_complexity": 2,
     }
-    ml_pred = predict_with_ml(ml_inputs)
+    try:
+        ml_pred = predict_project_risk(ml_inputs)
+    except FileNotFoundError:
+        ml_pred = {"warning_level": "Model not found", "confidence": 0.0}
 
     return {
         "project_id": project.project_id,
@@ -173,84 +138,4 @@ def evaluate_early_warning(project) -> dict:
         "summary": summary,
         "warnings": warnings[:4],
         "ml_prediction": ml_pred,
-    }
-
-
-def simulate_what_if(project, payload: WhatIfInput) -> dict:
-    """Modify project conditions and compute step-by-step risk score impact."""
-    risk = getattr(project, "risk_assessment", None)
-    base_inputs = dict(risk.input_data) if (risk and isinstance(risk.input_data, dict)) else {
-        "budget_adequacy": 2,
-        "market_validation": 2,
-        "technical_readiness": 3,
-        "team_experience": 2,
-        "resource_availability": 3,
-        "competition_intensity": 4,
-        "regulatory_complexity": 2,
-    }
-
-    base_calc = calculate_risk(RiskInput(**base_inputs))
-    baseline_score = float(risk.overall_risk_score) if risk else base_calc["overall_risk_score"]
-    baseline_level = classify_failure_level(baseline_score)
-
-    # Progressive step-by-step simulation (just like Sir's example: project -> budget -> validation -> ...)
-    steps = [
-        {
-            "step": "Current Project Baseline",
-            "score": round(baseline_score, 2),
-            "level": baseline_level,
-            "delta": 0.0,
-        }
-    ]
-
-    working = dict(base_inputs)
-    prev_score = baseline_score
-
-    tracked_changes = [
-        ("budget_adequacy", payload.budget_adequacy, "Budget Adequacy"),
-        ("team_experience", payload.team_experience, "Team Experience"),
-        ("market_validation", payload.market_validation, "Market Validation"),
-        ("competition_intensity", payload.competition_intensity, "Competition Intensity"),
-        ("technical_readiness", payload.technical_readiness, "Technical Readiness"),
-        ("resource_availability", payload.resource_availability, "Resource Availability"),
-        ("regulatory_complexity", payload.regulatory_complexity, "Regulatory Complexity"),
-    ]
-
-    for key, new_val, label in tracked_changes:
-        if new_val is not None and int(new_val) != int(working.get(key, 3)):
-            old_val = int(working.get(key, 3))
-            working[key] = int(new_val)
-            step_calc = calculate_risk(RiskInput(**working))
-            new_score = step_calc["overall_risk_score"]
-            delta = round(new_score - prev_score, 2)
-            steps.append({
-                "step": f"{label} ({old_val} → {new_val})",
-                "score": new_score,
-                "level": classify_failure_level(new_score),
-                "delta": delta,
-            })
-            prev_score = new_score
-
-    final_calc = calculate_risk(RiskInput(**working))
-    modified_score = final_calc["overall_risk_score"]
-    modified_level = classify_failure_level(modified_score)
-
-    return {
-        "project_id": project.project_id,
-        "baseline_score": round(baseline_score, 2),
-        "baseline_level": baseline_level,
-        "modified_score": modified_score,
-        "modified_level": modified_level,
-        "score_delta": round(modified_score - baseline_score, 2),
-        "success_probability_before": round(100.0 - baseline_score, 2),
-        "success_probability_after": final_calc["success_probability_indicator"],
-        "step_by_step_impact": steps,
-        "sub_risks_after": {
-            "financial_risk": final_calc["financial_risk"],
-            "market_risk": final_calc["market_risk"],
-            "technical_risk": final_calc["technical_risk"],
-            "operational_risk": final_calc["operational_risk"],
-            "competition_regulatory_risk": final_calc["competition_regulatory_risk"],
-        },
-        "modified_inputs": working,
     }
